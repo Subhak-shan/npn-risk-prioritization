@@ -15,8 +15,8 @@ env/
 .mypy_cache/
 .ruff_cache/
 
-# Node / dashboard
-dashboard/node_modules/
+# Node / dashboard — unscoped so it catches node_modules anywhere, not just under dashboard/
+node_modules/
 dashboard/dist/
 dashboard/build/
 
