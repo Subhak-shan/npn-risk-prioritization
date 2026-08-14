@@ -180,7 +180,7 @@ npn-risk-prioritization/
 │   ├── fixtures/
 │   │   ├── raw_scans/                 # real ZAP/Nuclei/Nmap/OpenVAS output vs DVWA/Juice Shop
 │   │   │   ├── zap_output.json
-│   │   │   ├── nuclei_output.json
+│   │   │   ├── nuclei_output.jsonl        # JSONL, not JSON — one object per line (nuclei -jsonl)
 │   │   │   ├── nmap_output.xml
 │   │   │   └── openvas_output.xml
 │   │   └── labeled_duplicates.csv     # ground truth for dedup precision testing

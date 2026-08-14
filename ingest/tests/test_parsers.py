@@ -34,23 +34,23 @@ def assert_all_valid(findings: list[dict]) -> None:
 
 class TestNucleiParser:
     def test_parses_real_fixture(self):
-        findings = nuclei_parser.parse(FIXTURES / "nuclei_output.json")
+        findings = nuclei_parser.parse(FIXTURES / "nuclei_output.jsonl")
         assert len(findings) == 17
         assert_all_valid(findings)
 
     def test_all_findings_are_info_severity(self):
         # This fixture is a real scan against a modern containerized app (Juice Shop) —
         # all 17 templates that matched are info-severity, per README §7's closing note.
-        findings = nuclei_parser.parse(FIXTURES / "nuclei_output.json")
+        findings = nuclei_parser.parse(FIXTURES / "nuclei_output.jsonl")
         assert {f["severity_normalized"] for f in findings} == {"info"}
 
     def test_cvss_derived_from_vector(self):
-        findings = nuclei_parser.parse(FIXTURES / "nuclei_output.json")
+        findings = nuclei_parser.parse(FIXTURES / "nuclei_output.jsonl")
         swagger = next(f for f in findings if f["template_id"] == "swagger-api")
         assert swagger["cvss_score"] == 0.0
 
     def test_finding_ids_are_unique(self):
-        findings = nuclei_parser.parse(FIXTURES / "nuclei_output.json")
+        findings = nuclei_parser.parse(FIXTURES / "nuclei_output.jsonl")
         ids = [f["finding_id"] for f in findings]
         assert len(ids) == len(set(ids))
 
