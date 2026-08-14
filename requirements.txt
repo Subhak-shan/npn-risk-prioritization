@@ -1,0 +1,18 @@
+# --- ingest/ (Member 1 — Ingestion & Parsing Lead) ---
+# XXE-safe XML parsing — mandatory per README §10. Never use stdlib xml.etree.ElementTree
+# on scanner output (ZAP, Nmap, OpenVAS all emit XML/nested JSON with XML-derived data).
+defusedxml==0.7.1
+
+# JSON Schema validation of parser output against schema/finding_schema.json
+jsonschema==4.23.0
+
+# HTML stripping for ZAP `desc`/`solution` fields (see README §7)
+beautifulsoup4==4.12.3
+
+# Computes cvss_score from Nuclei's classification.cvss-metrics vector string (see README §7)
+cvss==3.3
+
+# Testing
+pytest==8.3.3
+
+# --- Other pipeline stages will append their own dependencies below as they land ---

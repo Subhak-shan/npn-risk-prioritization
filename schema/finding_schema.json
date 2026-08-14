@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://npn-risk-prioritization/schema/finding_schema.json",
+  "title": "Normalized Finding",
+  "description": "Team-wide contract (README.md §7). Every parser in ingest/ outputs a list of objects matching this schema; every downstream module (dedupe, enrich, scoring) reads only from this schema. Locked Day 1 — do not change silently, see README.md §6 and §16.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "finding_id",
+    "source_scanner",
+    "title",
+    "severity_raw",
+    "severity_normalized",
+    "host",
+    "raw_ref"
+  ],
+  "properties": {
+    "finding_id": {
+      "type": "string",
+      "description": "hash(source_scanner + template_id + host + port [+ sub_id]) — stable identity for exact-match dedup (Member 2). sub_id is an optional extra disambiguator (e.g. Nuclei matcher-name, ZAP instance uri, OpenVAS result id) added because the base 4-field formula alone collides whenever one template/alert legitimately produces multiple distinct findings on the same host/port — see ingest/validators.py::compute_finding_id."
+    },
+    "source_scanner": {
+      "type": "string",
+      "enum": ["nuclei", "zap", "nmap", "openvas"],
+      "description": "Which scanner produced this finding."
+    },
+    "template_id": {
+      "type": ["string", "null"],
+      "description": "Nuclei: info.template-id (e.g. \"swagger-api\") | ZAP: pluginid (e.g. \"10038\") | Nmap: vulners id | OpenVAS: nvt.oid."
+    },
+    "title": {
+      "type": "string",
+      "description": "Nuclei: info.name | ZAP: alert/name | Nmap: e.g. \"Open port: mysql (3306)\" | OpenVAS: result.name."
+    },
+    "description": {
+      "type": ["string", "null"],
+      "description": "Nuclei: info.description | ZAP: desc (HTML stripped) | Nmap: service+version string | OpenVAS: result.description."
+    },
+    "severity_raw": {
+      "type": "string",
+      "description": "Original scanner value before normalization. Nuclei: info.severity | ZAP: derived from riskcode | Nmap: \"info\" default | OpenVAS: threat (Log/Low/Medium/High/Critical). See severity normalization table below."
+    },
+    "severity_normalized": {
+      "type": "string",
+      "enum": ["info", "low", "medium", "high", "critical"],
+      "description": "severity_raw mapped onto the shared 5-point scale. See severity normalization table below."
+    },
+    "confidence": {
+      "type": ["number", "null"],
+      "description": "null (Nuclei) | ZAP conf (1–3) | Nmap service.conf (0–10) | OpenVAS qod.value (0–100, Quality of Detection — more precise than ZAP's scale)."
+    },
+    "cve_id": {
+      "type": ["string", "null"],
+      "pattern": "^CVE-\\d{4}-\\d{4,}$",
+      "description": "Nuclei: classification.cve-id | ZAP: null (baseline rarely has this) | Nmap: script.elem[id] if CVE-format | OpenVAS: nvt ref type=cve (nullable)."
+    },
+    "vuln_ref": {
+      "type": ["string", "null"],
+      "description": "Non-CVE vulnerability identifier. Only populated by Nmap when vulners returns a non-CVE id (e.g. \"NODEJS:602\"); null for all other scanners."
+    },
+    "cwe_id": {
+      "type": ["string", "null"],
+      "description": "Nuclei: classification.cwe-id | ZAP: cweid | Nmap: null | OpenVAS: null (uses its own NVT family taxonomy instead of CWE)."
+    },
+    "cvss_score": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 10,
+      "description": "Nuclei: derived from cvss-metrics | ZAP: null | Nmap: script.elem[cvss] | OpenVAS: nvt.cvss_base / severity."
+    },
+    "host": {
+      "type": "string",
+      "description": "Nuclei: host | ZAP: parsed from instances[].uri | Nmap: scan target IP | OpenVAS: host (IP)."
+    },
+    "hostname": {
+      "type": ["string", "null"],
+      "description": "Only OpenVAS supplies this (host.hostname); null for all other scanners."
+    },
+    "port": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 65535,
+      "description": "Nuclei: port | ZAP: parsed from instances[].uri | Nmap: portid | OpenVAS: parsed from port field."
+    },
+    "protocol": {
+      "type": ["string", "null"],
+      "description": "Nuclei: null | ZAP: null | Nmap: protocol attr (tcp/udp) | OpenVAS: parsed from port field."
+    },
+    "url": {
+      "type": ["string", "null"],
+      "description": "Nuclei: matched-at | ZAP: instances[].uri — ONE ROW PER INSTANCE, see §7 structural notes | Nmap: null | OpenVAS: null."
+    },
+    "cpe": {
+      "type": ["string", "null"],
+      "description": "Nuclei: null | ZAP: null | Nmap: service.cpe | OpenVAS: parsed from description if present."
+    },
+    "evidence": {
+      "type": ["string", "null"],
+      "description": "Nuclei: extracted-results | ZAP: instances[].evidence | Nmap: service.product+version string | OpenVAS: description. Pointer/snippet only — never duplicate full raw request/response into the DB, use raw_ref instead."
+    },
+    "solution": {
+      "type": ["string", "null"],
+      "description": "Nuclei: null | ZAP: solution (HTML stripped) | Nmap: null | OpenVAS: nvt.solution / parsed from the pipe-delimited tags field."
+    },
+    "is_exploit": {
+      "type": ["boolean", "null"],
+      "description": "Nuclei: null | ZAP: null | Nmap: script.elem[is_exploit] | OpenVAS: null. Automated CVE/vulners matches are a signal to verify, not ground truth (README §10)."
+    },
+    "first_seen": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Nuclei: timestamp | ZAP: scan \"created\" timestamp | Nmap: scan run timestamp | OpenVAS: creation_time. ISO-8601."
+    },
+    "raw_ref": {
+      "type": "string",
+      "description": "Pointer to the original fixture/file + line, index, or result id — never duplicate the full raw request/response into the DB."
+    }
+  }
+}

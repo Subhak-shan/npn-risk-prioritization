@@ -1,0 +1,34 @@
+# Secrets — never commit real .env (README §10)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / dashboard
+dashboard/node_modules/
+dashboard/dist/
+dashboard/build/
+
+# Databases
+*.db
+*.sqlite3
+
+# OS/editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local demo/debug output — not fixtures
+*.log
