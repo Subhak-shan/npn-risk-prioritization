@@ -212,6 +212,18 @@ npn-risk-prioritization/
 
 **Rule:** every member codes against `schema/finding_schema.json`. It is locked as early as possible (Phase 1). Changing it after other members have started requires a heads-up to the whole team, not a silent change.
 
+### Member 2: Deduplication Engine
+
+The deduplication engine in `dedupe/` processes a list of normalized finding dictionaries and returns the deduplicated list without changing the schema contract or inventing a new data model. The public entry point is `deduplicate_findings()` in `dedupe/__init__.py`, which runs exact matching first and then applies a conservative fuzzy pass.
+
+- **Exact matching:** `deduplicate_exact_findings()` keeps the first representative for each stable `finding_id` and drops later rows with the same identifier. This is the primary exact-match identity and preserves one canonical record per duplicate cluster.
+- **Fuzzy matching:** `deduplicate_fuzzy_findings()` uses scikit-learn `TfidfVectorizer` plus cosine similarity over a text built from vulnerability-relevant fields such as `title`, `description`, `evidence`, `solution`, and `template_id`, with `cve_id` included as an identity anchor when present.
+- **Threshold/configuration:** the fuzzy threshold is centralized in `dedupe/config.py` as `FUZZY_MATCH_THRESHOLD` (currently `0.30`), and the implementation uses that value instead of scattering magic numbers through the code. A secondary `MIN_TITLE_SIMILARITY` guard helps avoid obvious false positives.
+- **Duplicate merge behavior:** a record is kept only if it exceeds the configured fuzzy threshold and passes the safety checks. The engine does not merge findings when both have different non-null CVE IDs, and it avoids merging clearly different vulnerabilities even when text overlap is high.
+- **Schema preservation:** representative findings keep the original normalized fields untouched. The dedupe engine does not rewrite or invent schema fields; it only chooses which normalized finding records to retain.
+- **Tests:** the implementation includes `dedupe/tests/test_dedupe.py` covering exact duplicates, identical `finding_id` values, distinct findings, fuzzy duplicates, different CVEs with similar descriptions, missing/null description/evidence, empty input, single-item input, and threshold behavior.
+- **Run the dedupe tests:** from the repository root, run `python -m pytest dedupe/tests/test_dedupe.py -q`.
+
 ---
 
 ## 7. Normalized Finding Schema (`schema/finding_schema.json`)
